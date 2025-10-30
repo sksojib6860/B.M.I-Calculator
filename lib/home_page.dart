@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum HeightType { cm, feetInch }
+enum HeightType { cm, feetInch, meters }
 
 enum WeightType { kg, lb }
 
@@ -20,19 +20,46 @@ class _HomePageState extends State<HomePage> {
   final TextEditingController feetCtr = TextEditingController();
   final TextEditingController inchCtr = TextEditingController();
   final TextEditingController poundCtr = TextEditingController();
+  final TextEditingController mCtr = TextEditingController();
 
   String bmiresult = '';
   String? category;
   Color catagoryColor = Colors.black;
+  String healthrisk = '';
+
+  healthRiskResult(String category) {
+    switch (category) {
+      case "Very severely underweight":
+        return 'Malnutrition risk';
+      case "Severely underweight":
+        return 'Malnutrition risk';
+      case "Underweight":
+        return 'Malnutrition risk';
+      case "Normal (healthy)":
+        return 'Low risk';
+      case "Overweight":
+        return 'Enhanced risk';
+      case "Moderately obese":
+        return 'Medium risk';
+      case "Severely obese":
+        return 'High risk';
+      case "Very severely obese":
+        return 'Very high risk';
+      case "Obese class III":
+        return 'Extremely high risk';
+      default:
+        return;
+    }
+  }
 
   Color catagoryColors(String category) {
     switch (category) {
       case "Very severely underweight":
         return Colors.red;
       case "Severely underweight":
-        return Colors.red;
+        return Colors.blueAccent;
       case "Underweight":
-        return Colors.red;
+        return Colors.blue;
       case "Normal (healthy)":
         return Colors.green;
       case "Overweight":
@@ -50,7 +77,7 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  catagoryRestul(double bmi) {
+  categoryResult(double bmi) {
     if (bmi < 15) return 'Very severely underweight';
     if (bmi < 15.9) return 'Severely underweight';
     if (bmi < 18.4) return 'Underweight';
@@ -69,7 +96,19 @@ class _HomePageState extends State<HomePage> {
     feetCtr.dispose();
     inchCtr.dispose();
     poundCtr.dispose();
+    mCtr.dispose();
     super.dispose();
+  }
+
+  double? meters() {
+    final m = double.tryParse(mCtr.text.trim());
+    if (m == null || m <= 0) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Invalid height in Meters')));
+      return null;
+    }
+    return m;
   }
 
   double? cmToM() {
@@ -104,7 +143,6 @@ class _HomePageState extends State<HomePage> {
     return totalInch * 0.0254;
   }
 
-  // dart
   double? poundsToKg() {
     final pound = double.tryParse(poundCtr.text.trim());
     if (pound == null || pound <= 0) {
@@ -118,7 +156,6 @@ class _HomePageState extends State<HomePage> {
 
   void calculator() {
     double? weightKg;
-
     if (weightType == WeightType.kg) {
       final kg = double.tryParse(kgCtr.text.trim());
       if (kg == null || kg <= 0) {
@@ -133,49 +170,41 @@ class _HomePageState extends State<HomePage> {
       if (weightKg == null) return; // snackbar shown inside poundsToKg
     }
 
-    final m = heightType == HeightType.cm ? cmToM() : feetInchToM();
+    // final m = heightType == HeightType.cm ? cmToM() : feetInchToM();
+    double? m;
+    switch (heightType) {
+      case HeightType.cm:
+        m = cmToM();
+        break;
+      case HeightType.feetInch:
+        m = feetInchToM();
+        break;
+      case HeightType.meters:
+        m = meters();
+        break;
+    }
     if (m == null) return; // snackbar already shown in conversion functions
 
     final bmi = weightKg / (m * m);
-    final cat = catagoryRestul(bmi);
+    final cat = categoryResult(bmi);
+    final risk = healthRiskResult(cat);
 
     setState(() {
-      bmiresult = bmi.toStringAsFixed(3);
+      bmiresult = bmi.toStringAsFixed(2);
       category = cat;
       catagoryColor = catagoryColors(cat);
+      healthrisk = risk;
     });
   }
-
-  // void calculator() {
-  //   final weight = double.tryParse(kgCtr.text.trim());
-  //
-  //   if (weight == null || weight <= 0 ) {
-  //     ScaffoldMessenger.of(
-  //       context,
-  //     ).showSnackBar(const SnackBar(content: Text('Invalid weight')));
-  //     return;
-  //   }
-  //
-  //   final m = heightType == HeightType.cm ? cmToM() : feetInchToM();
-  //   if (m == null) {
-  //     // snackbar already shown in conversion functions
-  //     return;
-  //   }
-  //
-  //   final bmi = weight / (m * m);
-  //   final cat = catagoryRestul(bmi);
-  //
-  //   setState(() {
-  //     bmiresult = bmi.toStringAsFixed(3);
-  //     category = cat;
-  //     catagoryColor = catagoryColors(cat);
-  //   });
-  // }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('BMI Calculator')),
+      backgroundColor: Colors.grey[300],
+      appBar: AppBar(
+        backgroundColor: Colors.grey[300],
+        title: Center(child: const Text('BMI Calculator')),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16.0),
         children: [
@@ -228,12 +257,17 @@ class _HomePageState extends State<HomePage> {
             segments: const [
               ButtonSegment<HeightType>(
                 value: HeightType.cm,
-                label: Text('CM'),
+                label: Text('C.M'),
               ),
               ButtonSegment<HeightType>(
                 value: HeightType.feetInch,
                 enabled: true,
                 label: Text('Feet/Inch'),
+              ),
+              ButtonSegment<HeightType>(
+                value: HeightType.meters,
+                enabled: true,
+                label: Text('Meters'),
               ),
             ],
             selected: {heightType},
@@ -252,7 +286,7 @@ class _HomePageState extends State<HomePage> {
                 border: OutlineInputBorder(),
               ),
             ),
-          ] else ...[
+          ] else if (heightType == HeightType.feetInch) ...[
             Row(
               children: [
                 Expanded(
@@ -282,6 +316,17 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
+          ] else ...[
+            TextFormField(
+              controller: mCtr,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                label: Text('Meters (M)'),
+                border: OutlineInputBorder(),
+              ),
+            ),
           ],
           const SizedBox(height: 10),
           ElevatedButton(
@@ -303,6 +348,18 @@ class _HomePageState extends State<HomePage> {
                 TextSpan(
                   text: '$category',
                   style: TextStyle(color: catagoryColor),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(height: 20),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: 'Health Risk'),
+                TextSpan(
+                  text: ' $healthrisk',
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ],
             ),
